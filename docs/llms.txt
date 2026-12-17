@@ -1,0 +1,26 @@
+# advisor-verify-loop
+
+> Open-source Spring Boot command-line application (Java 25, Spring Boot 4.2, Apache 2.0) that automates Spring Boot upgrades across a fleet of repositories. Spring Application Advisor opens the upgrade and patch pull requests; advisor-verify-loop builds each one with Maven, compares CVEs against the merge base with Trivy, deploys it to a throwaway Cloud Foundry space, smoke tests it, reports the result on the pull request, and optionally squash-merges it and promotes the verified droplet to production.
+
+Key facts:
+
+- One pass per repository, for every GitHub organization (`--orgs`) or GitLab group (`--groups`) named. `--repos` filters.
+- Stages: open (`advisor upgrade-plan apply --squash-all`, then `advisor patch apply`), verify (`mvn clean verify`, Trivy `rootfs` delta, `cf push` with the JRE pinned from the class file version), smoke (`/actuator/health`, then the repository's `smoke` Maven profile if present), report (PR comment and commit status), merge (opt-in, `--loop.merge=true`), promote (opt-in, `--prod.enabled=true --prod.org=... --prod.space=...`).
+- A green verdict requires build, deploy, and smoke to pass. The CVE comparison (closed, introduced, still present) is informational and never blocks a merge.
+- `--dry-run` runs Advisor, the build, and the CVE scan with no Cloud Foundry and no pull request writes.
+- Safe defaults: merge and production deploy are off; the bot closes only its own pull requests and never force-pushes; it never runs `cf login`.
+- Measured on 2026-12-14: eight public Spring Boot 2.7.0 services upgraded to Spring Boot 4.2.0 and Spring Cloud 2026.0.0.1 in 2m59s, closing 144 to 149 CVEs each and introducing 1.
+- Limitations: the verify stage builds with Maven only (Gradle repositories fail verification); deploys target Cloud Foundry; the `advisor` CLI is distributed with Tanzu Spring.
+
+## Docs
+
+- [README](https://github.com/dashaun-tanzu/advisor-verify-loop/blob/main/README.md): stages, flags, configuration, FAQ
+- [Documentation site](https://dashaun-tanzu.github.io/advisor-verify-loop/): overview, measured results, quick start, FAQ
+- [Configuration reference](https://github.com/dashaun-tanzu/advisor-verify-loop/blob/main/src/main/resources/application.yml): every setting with comments
+- [AGENTS.md](https://github.com/dashaun-tanzu/advisor-verify-loop/blob/main/AGENTS.md): architecture, package layout, and rules for contributors and coding agents
+
+## Optional
+
+- [CHANGELOG](https://github.com/dashaun-tanzu/advisor-verify-loop/blob/main/CHANGELOG.md)
+- [Security policy](https://github.com/dashaun-tanzu/advisor-verify-loop/blob/main/SECURITY.md)
+- [Spring Application Advisor documentation](https://techdocs.broadcom.com/us/en/vmware-tanzu/spring/tanzu-spring/commercial/spring-tanzu/app-advisor)

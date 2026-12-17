@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://dashaun-tanzu.github.io/advisor-verify-loop/sitemap.xml

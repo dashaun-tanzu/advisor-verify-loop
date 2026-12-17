@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: If you reference this software, please cite it as below.
+title: advisor-verify-loop
+abstract: >-
+  A Spring Boot command-line application that opens Spring Application Advisor
+  upgrade pull requests across a fleet of Spring Boot repositories, verifies each one
+  with a Maven build, a Trivy CVE comparison, a Cloud Foundry deploy and a smoke test,
+  reports the result on the pull request, and optionally merges and promotes it to
+  production.
+type: software
+authors:
+  - given-names: DaShaun
+    family-names: Carter
+repository-code: https://github.com/dashaun-tanzu/advisor-verify-loop
+url: https://dashaun-tanzu.github.io/advisor-verify-loop/
+license: Apache-2.0
+keywords:
+  - spring-boot
+  - spring-application-advisor
+  - openrewrite
+  - dependency-upgrades
+  - cloud-foundry
+  - trivy
+  - cve
+  - java

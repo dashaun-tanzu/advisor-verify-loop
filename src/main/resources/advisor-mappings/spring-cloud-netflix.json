@@ -1,0 +1,111 @@
+{
+  "slug": "spring-cloud-netflix",
+  "coordinates": [
+    "org.springframework.cloud:spring-cloud-netflix",
+    "org.springframework.cloud:spring-cloud-netflix-archaius",
+    "org.springframework.cloud:spring-cloud-netflix-concurrency-limits",
+    "org.springframework.cloud:spring-cloud-netflix-core",
+    "org.springframework.cloud:spring-cloud-netflix-dependencies",
+    "org.springframework.cloud:spring-cloud-netflix-docs",
+    "org.springframework.cloud:spring-cloud-netflix-eureka-client",
+    "org.springframework.cloud:spring-cloud-netflix-eureka-client-tls-tests",
+    "org.springframework.cloud:spring-cloud-netflix-eureka-server",
+    "org.springframework.cloud:spring-cloud-netflix-hystrix",
+    "org.springframework.cloud:spring-cloud-netflix-ribbon",
+    "org.springframework.cloud:spring-cloud-netflix-zuul",
+    "org.springframework.cloud:spring-cloud-starter-netflix",
+    "org.springframework.cloud:spring-cloud-starter-netflix-archaius",
+    "org.springframework.cloud:spring-cloud-starter-netflix-atlas",
+    "org.springframework.cloud:spring-cloud-starter-netflix-eureka-client",
+    "org.springframework.cloud:spring-cloud-starter-netflix-eureka-server",
+    "org.springframework.cloud:spring-cloud-starter-netflix-hystrix",
+    "org.springframework.cloud:spring-cloud-starter-netflix-hystrix-dashboard",
+    "org.springframework.cloud:spring-cloud-starter-netflix-ribbon",
+    "org.springframework.cloud:spring-cloud-starter-netflix-spectator",
+    "org.springframework.cloud:spring-cloud-starter-netflix-turbine",
+    "org.springframework.cloud:spring-cloud-starter-netflix-turbine-amqp",
+    "org.springframework.cloud:spring-cloud-starter-netflix-turbine-stream",
+    "org.springframework.cloud:spring-cloud-starter-netflix-zuul"
+  ],
+  "repositoryUrl": "https://github.com/spring-cloud/spring-cloud-netflix",
+  "rewrite": {
+    "5.0.x": {
+      "recipes": [],
+      "nextRewrite": {
+        "version": "5.1.x"
+      },
+      "requirements": {
+        "supportedJavaVersions": {
+          "major": 25,
+          "minor": 17
+        },
+        "supportedGenerations": {
+          "spring-cloud-commons": "5.0.x",
+          "spring-cloud-config": "5.0.x",
+          "spring-framework": "7.0.x",
+          "spring-boot": "4.0.x",
+          "spring-retry": "2.0.x"
+        },
+        "excludedArtifacts": [
+          "org.springframework.cloud:spring-cloud-netflix-archaius",
+          "org.springframework.cloud:spring-cloud-netflix-concurrency-limits",
+          "org.springframework.cloud:spring-cloud-netflix-core",
+          "org.springframework.cloud:spring-cloud-netflix-hystrix",
+          "org.springframework.cloud:spring-cloud-netflix-hystrix-dashboard",
+          "org.springframework.cloud:spring-cloud-netflix-hystrix-stream",
+          "org.springframework.cloud:spring-cloud-netflix-ribbon",
+          "org.springframework.cloud:spring-cloud-netflix-sidecar",
+          "org.springframework.cloud:spring-cloud-netflix-turbine",
+          "org.springframework.cloud:spring-cloud-netflix-turbine-stream",
+          "org.springframework.cloud:spring-cloud-netflix-zuul",
+          "org.springframework.cloud:spring-cloud-starter-netflix",
+          "org.springframework.cloud:spring-cloud-starter-netflix-archaius",
+          "org.springframework.cloud:spring-cloud-starter-netflix-hystrix",
+          "org.springframework.cloud:spring-cloud-starter-netflix-hystrix-dashboard",
+          "org.springframework.cloud:spring-cloud-starter-netflix-ribbon",
+          "org.springframework.cloud:spring-cloud-starter-netflix-turbine",
+          "org.springframework.cloud:spring-cloud-starter-netflix-turbine-stream",
+          "org.springframework.cloud:spring-cloud-starter-netflix-zuul"
+        ]
+      }
+    },
+    "5.1.x": {
+      "recipes": [],
+      "nextRewrite": null,
+      "requirements": {
+        "supportedJavaVersions": {
+          "major": 25,
+          "minor": 17
+        },
+        "supportedGenerations": {
+          "spring-cloud-commons": "5.1.x",
+          "spring-cloud-config": "5.1.x",
+          "spring-framework": "7.1.x",
+          "spring-boot": "4.2.x",
+          "spring-retry": "2.0.x"
+        },
+        "excludedArtifacts": [
+          "org.springframework.cloud:spring-cloud-netflix-archaius",
+          "org.springframework.cloud:spring-cloud-netflix-concurrency-limits",
+          "org.springframework.cloud:spring-cloud-netflix-core",
+          "org.springframework.cloud:spring-cloud-netflix-hystrix",
+          "org.springframework.cloud:spring-cloud-netflix-hystrix-dashboard",
+          "org.springframework.cloud:spring-cloud-netflix-hystrix-stream",
+          "org.springframework.cloud:spring-cloud-netflix-ribbon",
+          "org.springframework.cloud:spring-cloud-netflix-sidecar",
+          "org.springframework.cloud:spring-cloud-netflix-turbine",
+          "org.springframework.cloud:spring-cloud-netflix-turbine-stream",
+          "org.springframework.cloud:spring-cloud-netflix-zuul",
+          "org.springframework.cloud:spring-cloud-starter-netflix",
+          "org.springframework.cloud:spring-cloud-starter-netflix-archaius",
+          "org.springframework.cloud:spring-cloud-starter-netflix-hystrix",
+          "org.springframework.cloud:spring-cloud-starter-netflix-hystrix-dashboard",
+          "org.springframework.cloud:spring-cloud-starter-netflix-ribbon",
+          "org.springframework.cloud:spring-cloud-starter-netflix-turbine",
+          "org.springframework.cloud:spring-cloud-starter-netflix-turbine-stream",
+          "org.springframework.cloud:spring-cloud-starter-netflix-zuul"
+        ]
+      }
+    }
+  }
+}

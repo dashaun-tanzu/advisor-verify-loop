@@ -1,0 +1,239 @@
+advisor:
+  # Kept for binding completeness; the loop shares verify.orgs - one target list drives
+  # both halves. Override with --orgs=foo,bar either way.
+  orgs: []
+  github-host: github.com
+  # A bot PR at least this old is deleted and recreated.
+  staleness: PT24H
+  # Short-lived cache for verified empty upgrade plans and no-op patch runs. Set to PT0S to disable.
+  no-op-cache-ttl: PT30M
+  # Everything the loop does lives under here, relative to the working directory.
+  workspace: ${user.dir}/.workspace
+  bot-prefix: "[AdvisorBot]"
+  advisor-binary: advisor
+  git-binary: git
+  gh-binary: gh
+  default-branch-fallback: main
+  # Advisor announces unmappable dependencies on the SUCCESS path of `upgrade-plan get`,
+  # never as an error, and follows the list with "No upgrade plans available".
+  unmapped-marker: 'configure the projects of the following dependencies'
+  skip-archived: true
+  # Forks are processed by default; set true to ignore them.
+  skip-forks: false
+  dry-run: false
+  # 1 applies the full squashed upgrade plan in a single pass without running a redundant
+  # post-apply `upgrade-plan get`. Increase (e.g. 6) if upgrades span multiple plateaus.
+  max-plan-passes: 1
+  # Include available patches in the upgrade PR. Patch-only runs are independent.
+  patch-after-upgrade: true
+  mappings:
+    dir-name: mappings
+    work-dir-name: .mapping-work
+    # "override" layers our mappings on top of the built-in ones instead of replacing
+    # them, which is what stops a generated mapping from colliding with one advisor
+    # already ships.
+    merge-strategy: override
+  branches:
+    upgrade-prefix: advisorbot/upgrade-
+    patch-prefix: advisorbot/patch-
+  process:
+    timeout-per-command: PT15M
+  git:
+    user-name: AdvisorBot
+    user-email: advisorbot@localhost
+  error-rules:
+    - pattern: 'no\s+mapping\s+(?:file\s+)?(?:was\s+)?(?:found|available|defined)\s+for\s+.{0,40}?([\w.\-]+:[\w.\-]+)'
+      kind: MISSING_MAPPING
+      coord-group: 1
+    - pattern: 'mapping\s+(?:is\s+)?not\s+found.{0,40}?([\w.\-]+:[\w.\-]+)'
+      kind: MISSING_MAPPING
+      coord-group: 1
+    - pattern: 'missing\s+mapping.{0,40}?([\w.\-]+:[\w.\-]+)'
+      kind: MISSING_MAPPING
+      coord-group: 1
+    - pattern: 'could\s+not\s+find\s+(?:a\s+)?mapping.{0,40}?([\w.\-]+:[\w.\-]+)'
+      kind: MISSING_MAPPING
+      coord-group: 1
+    - pattern: 'unsupported\s+(?:library|dependency).{0,40}?([\w.\-]+:[\w.\-]+)'
+      kind: MISSING_MAPPING
+      coord-group: 1
+    # Anything wrong with the mapping files themselves rolls back the newest mapping.
+    - pattern: '(?:duplicate|conflicting|overlapping|ambiguous)\s+\w*\s*mapping'
+      kind: BAD_MAPPING
+      coord-group: 0
+    - pattern: 'mapping[^\n]{0,60}(?:duplicate|conflict|overlap|ambiguous|invalid|malformed)'
+      kind: BAD_MAPPING
+      coord-group: 0
+    - pattern: '(?:failed|unable)\s+to\s+(?:parse|read|load|deserialize)[^\n]{0,60}mapping'
+      kind: BAD_MAPPING
+      coord-group: 0
+    - pattern: 'SPRING_ADVISOR_MAPPING_CUSTOM'
+      kind: BAD_MAPPING
+      coord-group: 0
+
+verify:
+  # GitHub organizations. Each is also the org the test spaces deploy into. Overridable
+  # at runtime with --orgs=foo,bar. Empty by default: name the namespaces explicitly.
+  orgs: []
+  # Everything this application does lives under here: clones at <workspace>/<org>/<repo>,
+  # baselines next to them, per-repo CF_HOMEs, state, and the log.
+  workspace: ${user.dir}/.workspace
+  github-host: github.com
+  gitlab:
+    groups: []
+    host: gitlab.com
+    binary: glab
+    include-subgroups: true
+  # Must match advisor.bot-prefix and advisor.branches.*-prefix above: this application
+  # both opens and answers the pull requests now, so the coupling is internal, but the
+  # branch prefix still decides which pull requests get a Cloud Foundry space name.
+  bot-prefix: "[AdvisorBot]"
+  branch-prefixes:
+    - advisorbot/upgrade-
+    - advisorbot/patch-
+  git-binary: git
+  gh-binary: gh
+  default-branch-fallback: main
+  skip-archived: true
+  skip-forks: false
+  skip-private: true
+  # A dry run clones, runs advisor and builds, but never pushes to Cloud Foundry and
+  # never writes to a pull request.
+  dry-run: false
+  report:
+    comment: true
+    status: true
+    # The name the status appears under on the pull request.
+    status-context: advisor-verify-loop
+  build:
+    maven-binary: mvn
+    # `verify` already runs `package`, and then the integration-test phases after it.
+    # Asking for both would only repeat work.
+    goals: [clean, verify]
+    timeout: PT20M
+  process:
+    timeout-per-command: PT10M
+
+# The new half: what happens after a pull request verifies green.
+loop:
+  # Squash-merge a green pull request. A pull request that cannot be merged gets a
+  # comment and stays open for a human; the bot never closes what it did not prove dead.
+  # Off by default: a first run reports without merging. Enable with --loop.merge=true.
+  merge: false
+  # Default concurrency inherited by local-parallelism and cf-parallelism when either is 0.
+  # Raise on multi-core machines and foundations; lower (e.g. 2) on CPU-tight local clusters.
+  parallelism: 4
+  # Max concurrent local CPU work (Advisor + Maven builds). 0 inherits parallelism.
+  local-parallelism: 0
+  # Max concurrent Cloud Foundry deploy operations. 0 inherits parallelism.
+  cf-parallelism: 0
+  # Base branch that bot pull requests branch from and merge into. `default` (or empty)
+  # targets each repository's own default branch and changes nothing on the forge.
+  # A name such as `demo/{date}` is a disposable demo branch: `{date}` expands once
+  # per pass to YYYY-MM-DD in the local timezone. Created from the repository's main
+  # branch when absent, set as the repository's default branch (leaving `main` intact),
+  # and reused when already present. Set to `default` (or empty) to target each
+  # repository's own default branch.
+  base-branch: default
+
+# Production deployment of a merged pull request.
+prod:
+  # Off by default. When enabled, both org and space are required; the loop refuses to
+  # start without them.
+  enabled: false
+  org: ""
+  space: ""
+  # The app name is the repository name: the manifest's route, health check and memory
+  # all stay exactly as the fleet defines them; only the jar and the JRE change.
+  start-timeout: PT10M
+
+cf:
+  enabled: true
+  binary: cf
+  # This application never logs in: it seeds each per-repository CF_HOME from the config
+  # `cf login` already wrote (honoring CF_HOME when set). Log in once, by hand, and it
+  # inherits the session.
+  config-source: ${CF_HOME:${user.home}}/.cf/config.json
+  # Require the cf session to target this API endpoint, for example
+  # https://api.sys.example.com. Blank (the default) accepts whatever `cf login` targeted;
+  # the live session check runs either way.
+  expected-target: ""
+  memory: 1G
+  # The test-space org is named after the forge namespace, and will not usually exist on
+  # a fresh foundation. Set false to fail the repository instead of creating it.
+  create-org: true
+  # A failed verification's space is the evidence. Set true to leave it standing; the
+  # reaper below still removes it once the pull request closes.
+  keep-space-on-failure: false
+  # Deletes spaces from earlier passes whose pull request is no longer open.
+  reap-orphans: true
+  push-timeout: PT15M
+  start-timeout: PT10M
+  # Seconds the foundation waits for a verification deploy to open its port.
+  startup-health-timeout: 180
+  jre:
+    # Measured on java-buildpack 5.0.6: it installs OpenJDK 17 by default and ignores the
+    # jar's own Build-Jdk-Spec, so a newer jar dies at startup with
+    # UnsupportedClassVersionError unless the version is pinned before the first start.
+    # min-version raises the floor (e.g. 25 on ARM64 foundations where OpenJDK 25 is
+    # native aarch64 and 17 runs under QEMU x86_64 emulation). Set 0 to use detected only.
+    configure: true
+    jbp-variable: JBP_CONFIG_OPEN_JDK_JRE
+    bp-variable: BP_JVM_VERSION
+    min-version: 0
+
+scan:
+  enabled: true
+  binary: trivy
+  severities: [CRITICAL, HIGH, MEDIUM, LOW]
+  # Off on purpose. An unfixed vulnerability never moves, so it lands in "still present"
+  # and tells a reviewer something true about what is being shipped.
+  ignore-unfixed: false
+  timeout: PT10M
+  baseline:
+    enabled: true
+    # Only the jar is wanted from the baseline commit; its tests are not this pull
+    # request's problem.
+    arguments: [clean, package, -DskipTests]
+    # Baseline jars kept per repository, keyed by the merge base.
+    keep: 2
+
+smoke:
+  # Health check first, then the repository's own `smoke` Maven profile when declared.
+  # Set false to gate on build + deploy only; the report then shows the stage as skipped.
+  enabled: true
+  profile: smoke
+  url-property: application.url
+  health-path: /actuator/health
+  readiness-timeout: PT3M
+  poll-interval: PT5S
+  # Set true for development foundations that serve self-signed certificates.
+  skip-ssl-validation: false
+
+spring:
+  application:
+    name: advisor-verify-loop
+  main:
+    banner-mode: off
+
+management:
+  logging:
+    export:
+      otlp:
+        enabled: false
+  tracing:
+    export:
+      enabled: ${ADVISOR_OTEL_ENABLED:false}
+    sampling:
+      probability: 1.0
+  otlp:
+    metrics:
+      export:
+        enabled: ${ADVISOR_OTEL_ENABLED:false}
+        aggregation-temporality: cumulative
+        connect-timeout: 2s
+        read-timeout: 2s
+
+# Logging is configured in logback-spring.xml: nothing goes to the console (the activity
+# table owns it), everything goes to .workspace/advisor-verify.log. Override the
+# path with ADVISOR_VERIFY_LOG.

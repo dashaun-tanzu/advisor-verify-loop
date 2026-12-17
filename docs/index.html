@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>advisor-verify-loop: automated Spring Boot upgrades verified on Cloud Foundry</title>
+<meta name="description" content="Open-source Spring Boot CLI that opens Spring Application Advisor upgrade pull requests, verifies each with a Maven build, Trivy CVE comparison, Cloud Foundry deploy and smoke test, then merges and promotes green upgrades.">
+<link rel="canonical" href="https://dashaun-tanzu.github.io/advisor-verify-loop/">
+<meta name="robots" content="index, follow">
+<meta name="author" content="DaShaun Carter">
+<meta name="theme-color" content="#6db33f">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="text/plain" title="LLM summary" href="llms.txt">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="advisor-verify-loop">
+<meta property="og:title" content="advisor-verify-loop: Spring Boot upgrades, proven before they merge">
+<meta property="og:description" content="Spring Application Advisor opens the upgrade pull request. advisor-verify-loop builds it, counts the CVEs it closes, deploys it to Cloud Foundry, smoke tests it, and reports on the pull request.">
+<meta property="og:url" content="https://dashaun-tanzu.github.io/advisor-verify-loop/">
+<meta property="og:image" content="https://dashaun-tanzu.github.io/advisor-verify-loop/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="advisor-verify-loop pipeline: open, verify, smoke, report, merge, promote">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="advisor-verify-loop: Spring Boot upgrades, proven before they merge">
+<meta name="twitter:description" content="Automated Spring Application Advisor upgrade PRs with build, CVE delta, Cloud Foundry deploy and smoke test evidence.">
+<meta name="twitter:image" content="https://dashaun-tanzu.github.io/advisor-verify-loop/og-image.png">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareSourceCode",
+      "@id": "https://dashaun-tanzu.github.io/advisor-verify-loop/#software",
+      "name": "advisor-verify-loop",
+      "description": "A Spring Boot command-line application that opens Spring Application Advisor upgrade and patch pull requests across a fleet of Spring Boot repositories, verifies each with a Maven build, a Trivy CVE comparison, a Cloud Foundry deploy and a smoke test, reports on the pull request, and optionally merges and promotes the verified build to production.",
+      "url": "https://dashaun-tanzu.github.io/advisor-verify-loop/",
+      "codeRepository": "https://github.com/dashaun-tanzu/advisor-verify-loop",
+      "programmingLanguage": {"@type": "ComputerLanguage", "name": "Java", "version": "25"},
+      "runtimePlatform": "Java 25, Spring Boot 4.2",
+      "license": "https://www.apache.org/licenses/LICENSE-2.0",
+      "author": {"@type": "Person", "name": "DaShaun Carter", "url": "https://dashaun.com"},
+      "keywords": "Spring Boot upgrade, Spring Application Advisor, OpenRewrite, Cloud Foundry, Trivy, CVE, dependency upgrades, Java"
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://dashaun-tanzu.github.io/advisor-verify-loop/#faq",
+      "mainEntity": [
+        {"@type": "Question", "name": "What is advisor-verify-loop?",
+         "acceptedAnswer": {"@type": "Answer", "text": "An open-source Spring Boot command-line application that automates the full Spring Boot upgrade cycle for many repositories. Spring Application Advisor opens the upgrade pull request, and the loop builds it with Maven, compares CVEs with Trivy, deploys it to Cloud Foundry, smoke tests it, reports on the pull request, and optionally merges and promotes it to production."}},
+        {"@type": "Question", "name": "How is advisor-verify-loop different from Dependabot or Renovate?",
+         "acceptedAnswer": {"@type": "Answer", "text": "Dependabot and Renovate bump version numbers. Spring Application Advisor runs OpenRewrite recipes that also migrate code, configuration properties and build files across major versions, such as Spring Boot 2.7 to 4.x. advisor-verify-loop adds evidence to every pull request: a real deploy, a smoke test and a before-and-after CVE count."}},
+        {"@type": "Question", "name": "Can advisor-verify-loop upgrade Spring Boot 2.7 to Spring Boot 4?",
+         "acceptedAnswer": {"@type": "Answer", "text": "Yes. Spring Application Advisor applies the whole upgrade plan in one squashed step. A measured dry run took eight Spring Boot 2.7.0 services to Spring Boot 4.2.0 with Spring Cloud 2026.0.0.1 in under three minutes, closing 144 to 149 CVEs per service."}},
+        {"@type": "Question", "name": "Do I need Cloud Foundry to use advisor-verify-loop?",
+         "acceptedAnswer": {"@type": "Answer", "text": "Only for the deploy, smoke test and production promotion stages. The --dry-run flag runs Spring Application Advisor, the Maven build and the Trivy CVE comparison without Cloud Foundry."}},
+        {"@type": "Question", "name": "Will advisor-verify-loop merge pull requests or deploy to production without permission?",
+         "acceptedAnswer": {"@type": "Answer", "text": "No. Merging (loop.merge) and production deploys (prod.enabled) are off by default and must be turned on explicitly. The bot only closes pull requests it opened and never force-pushes."}},
+        {"@type": "Question", "name": "How does advisor-verify-loop count CVEs?",
+         "acceptedAnswer": {"@type": "Answer", "text": "Trivy scans the pull request jar and the merge-base jar with trivy rootfs. Findings are paired on vulnerability ID and package name and grouped as closed, introduced or still present. The CVE comparison is informational and never blocks a merge."}},
+        {"@type": "Question", "name": "Does advisor-verify-loop support GitLab and Gradle?",
+         "acceptedAnswer": {"@type": "Answer", "text": "GitLab groups are supported through the glab CLI. Gradle projects can be upgraded by Advisor, but the verify stage builds with Maven, so Gradle repositories fail verification today."}}
+      ]
+    }
+  ]
+}
+</script>
+
+<style>
+:root {
+  --bg: #fbfcfa; --fg: #1b2118; --muted: #56604f; --line: #dde3d8;
+  --card: #ffffff; --accent: #3f7d1c; --accent-bg: #eef6e8; --code-bg: #f2f4ef;
+  --bad: #a8321f;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11150f; --fg: #e6ebe2; --muted: #a3ad9c; --line: #2b3427;
+    --card: #181e15; --accent: #8fd16a; --accent-bg: #1d2a16; --code-bg: #1b2218;
+    --bad: #ff8f7a;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font: 17px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+a { color: var(--accent); text-underline-offset: 2px; }
+a:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.88em; }
+code { background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 4px; }
+pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 1rem; overflow-x: auto; line-height: 1.5; }
+pre code { background: none; padding: 0; }
+.wrap { max-width: 68rem; margin: 0 auto; padding: 0 1.25rem; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 1rem; top: 1rem; background: var(--card); padding: 0.5rem 1rem; z-index: 10; }
+
+header.site { border-bottom: 1px solid var(--line); }
+header.site .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 0.9rem; }
+.brand { font-weight: 700; color: var(--fg); text-decoration: none; display: flex; align-items: center; gap: 0.5rem; }
+nav.site a { margin-left: 1.25rem; color: var(--muted); text-decoration: none; font-size: 0.95rem; }
+nav.site a:hover { color: var(--fg); }
+
+.hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 3rem; align-items: center; padding-block: 4rem 3rem; }
+.eyebrow { color: var(--accent); font-weight: 600; font-size: 0.9rem; letter-spacing: 0.04em; text-transform: uppercase; margin: 0 0 0.75rem; }
+h1 { font-size: clamp(2rem, 4.2vw, 3rem); line-height: 1.1; margin: 0 0 1.25rem; letter-spacing: -0.02em; }
+.lede { font-size: 1.15rem; color: var(--muted); margin: 0 0 1.75rem; max-width: 36rem; }
+.cta { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.btn { display: inline-block; padding: 0.7rem 1.2rem; border-radius: 8px; font-weight: 600; text-decoration: none; border: 1px solid var(--accent); }
+.btn.primary { background: var(--accent); color: var(--bg); }
+.btn.secondary { color: var(--accent); }
+
+.report { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1.25rem 1.4rem; box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -16px rgb(0 0 0 / 0.18); font-size: 0.92rem; }
+.report .who { color: var(--muted); font-size: 0.82rem; margin-bottom: 0.6rem; }
+.report .title { margin: 0 0 0.8rem; font-size: 1.05rem; font-weight: 700; }
+.report table { width: 100%; border-collapse: collapse; margin-bottom: 0.9rem; }
+.report th, .report td { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--line); }
+.report th { color: var(--muted); font-weight: 600; font-size: 0.82rem; }
+.report .closed { color: var(--accent); font-weight: 700; }
+.report .intro { color: var(--bad); font-weight: 700; }
+
+section { padding-block: 3rem; border-top: 1px solid var(--line); }
+h2 { font-size: 1.7rem; letter-spacing: -0.01em; margin: 0 0 0.5rem; }
+.section-lede { color: var(--muted); margin: 0 0 2rem; max-width: 44rem; }
+
+ol.stages { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; counter-reset: stage; }
+ol.stages li { counter-increment: stage; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1.1rem 1.2rem; }
+ol.stages li::before { content: counter(stage); display: inline-grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--accent-bg); color: var(--accent); font-weight: 700; margin-bottom: 0.5rem; }
+ol.stages h3 { margin: 0 0 0.35rem; font-size: 1.05rem; }
+ol.stages p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+.tag { font-size: 0.75rem; font-weight: 600; color: var(--accent); background: var(--accent-bg); padding: 0.1rem 0.45rem; border-radius: 999px; margin-left: 0.35rem; vertical-align: middle; }
+
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+.stat { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1.1rem 1.2rem; }
+.stat b { display: block; font-size: 2rem; line-height: 1.1; color: var(--accent); }
+.stat span { color: var(--muted); font-size: 0.92rem; }
+table.data { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+table.data th, table.data td { padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--line); text-align: left; }
+table.data td.n, table.data th.n { text-align: right; font-variant-numeric: tabular-nums; }
+.note { color: var(--muted); font-size: 0.9rem; margin-top: 0.75rem; }
+
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+.two h3 { margin-top: 0; }
+ul.checks { padding-left: 1.1rem; }
+ul.checks li { margin-bottom: 0.45rem; }
+
+details { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0.9rem 1.2rem; margin-bottom: 0.75rem; }
+summary { cursor: pointer; font-weight: 600; }
+details h3 { display: inline; font-size: 1rem; margin: 0; }
+details p { margin: 0.75rem 0 0.2rem; color: var(--muted); }
+
+footer { border-top: 1px solid var(--line); padding-block: 2rem; color: var(--muted); font-size: 0.9rem; }
+
+@media (max-width: 860px) {
+  .hero, .two { grid-template-columns: 1fr; }
+  ol.stages, .stats { grid-template-columns: 1fr; }
+  nav.site { display: none; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="favicon.svg" width="24" height="24" alt=""> advisor-verify-loop</a>
+    <nav class="site" aria-label="Sections">
+      <a href="#how">How it works</a>
+      <a href="#results">Results</a>
+      <a href="#start">Quick start</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/dashaun-tanzu/advisor-verify-loop">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<div class="wrap">
+  <div class="hero">
+    <div>
+      <p class="eyebrow">Open source &middot; Apache 2.0 &middot; Java 25 &middot; Spring Boot 4.2</p>
+      <h1>Spring Boot upgrades, proven before they merge</h1>
+      <p class="lede">advisor-verify-loop turns Spring Application Advisor upgrade pull requests into verified releases. Each pull request is built, scanned for CVEs, deployed to a throwaway Cloud Foundry space and smoke tested, with the evidence posted on the pull request.</p>
+      <div class="cta">
+        <a class="btn primary" href="#start">Quick start</a>
+        <a class="btn secondary" href="https://github.com/dashaun-tanzu/advisor-verify-loop">View on GitHub</a>
+      </div>
+    </div>
+    <figure class="report" aria-label="Example pull request comment">
+      <div class="who">AdvisorBot commented on <strong>[AdvisorBot] Upgrade Spring Boot 2.7.0 to 4.2.0</strong></div>
+      <p class="title">&#x2705; Verification passed</p>
+      <table>
+        <thead><tr><th scope="col">Stage</th><th scope="col">Result</th></tr></thead>
+        <tbody>
+          <tr><td>Build</td><td>passed</td></tr>
+          <tr><td>Deploy</td><td>started</td></tr>
+          <tr><td>Smoke</td><td>passed (health check)</td></tr>
+        </tbody>
+      </table>
+      <div>Vulnerabilities: <span class="closed">144 closed</span> &middot; <span class="intro">1 introduced</span> &middot; 0 still present</div>
+      <figcaption class="note">Illustrative comment. The CVE counts come from the measured run below.</figcaption>
+    </figure>
+  </div>
+</div>
+
+<section id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <p class="section-lede">One pass per repository, across every GitHub organization or GitLab group you name. Repositories run concurrently, with separate limits for local builds and Cloud Foundry work.</p>
+    <ol class="stages">
+      <li><h3>Open</h3><p>Runs <code>advisor upgrade-plan apply --squash-all</code> and <code>advisor patch apply</code>, then opens an <code>[AdvisorBot]</code> pull request. Missing mappings are generated in a shared store.</p></li>
+      <li><h3>Verify</h3><p>Builds with <code>mvn clean verify</code> in the same clone. Trivy compares the new jar with the merge-base jar while Cloud Foundry stages it.</p></li>
+      <li><h3>Smoke test</h3><p>Waits for <code>/actuator/health</code>, then runs the repository's own <code>smoke</code> Maven profile against the deployed route when one exists.</p></li>
+      <li><h3>Report</h3><p>Posts a stage table, the deploy route and the CVE comparison on the pull request and sets a commit status. CVEs never block a merge.</p></li>
+      <li><h3>Merge <span class="tag">opt-in</span></h3><p>Squash-merges green pull requests. Anything that cannot merge gets a comment and waits for a human.</p></li>
+      <li><h3>Promote <span class="tag">opt-in</span></h3><p>Copies the verified droplet into your production space and restarts it, then deletes the verification space.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section id="results">
+  <div class="wrap">
+    <h2>Measured results</h2>
+    <p class="section-lede">A dry run on 2026-12-14 against eight public Spring Boot 2.7.0 services, upgraded to Spring Boot 4.2.0 and Spring Cloud 2026.0.0.1.</p>
+    <div class="stats">
+      <div class="stat"><b>8</b><span>services upgraded from Boot 2.7.0 to 4.2.0</span></div>
+      <div class="stat"><b>2m 59s</b><span>wall time for the whole fleet</span></div>
+      <div class="stat"><b>144&ndash;149</b><span>CVEs closed per service</span></div>
+    </div>
+    <table class="data">
+      <caption class="note" style="caption-side: bottom; text-align: left;">Trivy findings, all severities, paired on vulnerability ID and package.</caption>
+      <thead><tr><th scope="col">Service</th><th scope="col" class="n">Closed</th><th scope="col" class="n">Introduced</th><th scope="col" class="n">Still present</th></tr></thead>
+      <tbody>
+        <tr><td>API gateway</td><td class="n">149</td><td class="n">1</td><td class="n">0</td></tr>
+        <tr><td>Each of 6 domain services</td><td class="n">144</td><td class="n">1</td><td class="n">0</td></tr>
+        <tr><td>Eureka server</td><td class="n">144</td><td class="n">1</td><td class="n">1</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="start">
+  <div class="wrap">
+    <h2>Quick start</h2>
+    <p class="section-lede">You need Java 25, <code>git</code>, <code>mvn</code>, the Spring Application Advisor CLI (<code>advisor</code>, distributed with Tanzu Spring), <code>gh</code> or <code>glab</code>, and <code>trivy</code>. Add <code>cf</code> for deploys.</p>
+<pre><code># build
+./mvnw verify
+
+# 1. dry run: Advisor, build and CVE scan only, no writes anywhere
+java -jar target/advisor-verify-loop.jar --orgs=my-org --dry-run
+
+# 2. open, verify and report on pull requests (no merge, no production)
+java -jar target/advisor-verify-loop.jar --orgs=my-org --repos=my-service
+
+# 3. full loop: merge green pull requests and promote to production
+java -jar target/advisor-verify-loop.jar --orgs=my-org \
+  --loop.merge=true \
+  --prod.enabled=true --prod.org=my-prod-org --prod.space=prod</code></pre>
+    <div class="two">
+      <div>
+        <h3>Safe by default</h3>
+        <ul class="checks">
+          <li>Merging and production deploys are off until you enable them.</li>
+          <li>Production without an org and space refuses to start.</li>
+          <li>The bot closes only its own pull requests and never force-pushes.</li>
+          <li>A disabled smoke check is reported as skipped.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Built for fleets</h3>
+        <ul class="checks">
+          <li>GitHub organizations and GitLab groups, filtered with <code>--repos</code>.</li>
+          <li>Re-runs skip pull requests whose head commit was already verified.</li>
+          <li>The JRE is pinned from the compiled class file version.</li>
+          <li>OpenTelemetry traces and metrics with <code>ADVISOR_OTEL_ENABLED=true</code>.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <h2>Frequently asked questions</h2>
+    <p class="section-lede">Short answers about Spring Boot upgrades with advisor-verify-loop.</p>
+    <details open><summary><h3>What is advisor-verify-loop?</h3></summary>
+      <p>An open-source Spring Boot command-line application that automates the full Spring Boot upgrade cycle for many repositories. Spring Application Advisor opens the upgrade pull request, and the loop builds it with Maven, compares CVEs with Trivy, deploys it to Cloud Foundry, smoke tests it, reports on the pull request, and optionally merges and promotes it to production.</p></details>
+    <details><summary><h3>How is it different from Dependabot or Renovate?</h3></summary>
+      <p>Dependabot and Renovate bump version numbers. Spring Application Advisor runs OpenRewrite recipes that also migrate code, configuration properties and build files across major versions, such as Spring Boot 2.7 to 4.x. advisor-verify-loop adds evidence to every pull request: a real deploy, a smoke test and a before-and-after CVE count.</p></details>
+    <details><summary><h3>Can it upgrade Spring Boot 2.7 to Spring Boot 4?</h3></summary>
+      <p>Yes. Advisor applies the whole upgrade plan in one squashed step. The measured run took eight Spring Boot 2.7.0 services to Spring Boot 4.2.0 with Spring Cloud 2026.0.0.1 in under three minutes, closing 144 to 149 CVEs per service.</p></details>
+    <details><summary><h3>Do I need Cloud Foundry?</h3></summary>
+      <p>Only for the deploy, smoke test and production promotion stages. <code>--dry-run</code> runs Advisor, the Maven build and the Trivy comparison without Cloud Foundry.</p></details>
+    <details><summary><h3>Will it merge or deploy without my permission?</h3></summary>
+      <p>No. Merging (<code>loop.merge</code>) and production deploys (<code>prod.enabled</code>) are off by default and must be turned on explicitly. The bot only closes pull requests it opened and never force-pushes.</p></details>
+    <details><summary><h3>How are CVEs counted?</h3></summary>
+      <p>Trivy scans the pull request jar and the merge-base jar with <code>trivy rootfs</code>. Findings are paired on vulnerability ID and package name and grouped as closed, introduced or still present. The comparison is informational and never blocks a merge.</p></details>
+    <details><summary><h3>Does it support GitLab and Gradle?</h3></summary>
+      <p>GitLab groups are supported through the <code>glab</code> CLI. Advisor can upgrade Gradle projects, but the verify stage builds with Maven, so Gradle repositories fail verification today.</p></details>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    advisor-verify-loop is open source under the <a href="https://github.com/dashaun-tanzu/advisor-verify-loop/blob/main/LICENSE">Apache License 2.0</a>.
+    Created by <a href="https://dashaun.com">DaShaun Carter</a>.
+    Spring Application Advisor is part of Tanzu Spring.
+  </div>
+</footer>
+</body>
+</html>

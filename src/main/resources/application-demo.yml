@@ -1,0 +1,36 @@
+# Demo profile: the settings the public demo fleet runs with.
+#
+#   java -jar target/advisor-verify-loop.jar --spring.profiles.active=demo
+#
+# The demo fleet is eight public Spring Boot 2.7 services. Every pass creates a fresh
+# demo/{date} branch from main, sets it as each repository's default branch, merges green
+# pull requests into it, and promotes the verified droplets into a production space.
+# Machine-specific values (such as cf.expected-target) belong in an untracked
+# ./config/application-demo.yml next to where you run the jar.
+
+advisor:
+  git:
+    user-email: advisorbot@dashaun.dev
+
+verify:
+  orgs: [dashaun-demo]
+
+loop:
+  merge: true
+  base-branch: demo/{date}
+
+prod:
+  enabled: true
+  org: dashaun-group
+  space: prod
+
+cf:
+  jre:
+    # ARM64 foundations ship native OpenJDK 25; older JREs run under emulation there.
+    min-version: 25
+
+smoke:
+  # The demo services ship no smoke profile and the foundation uses a self-signed
+  # certificate. With checks disabled the PR report shows the smoke stage as skipped.
+  enabled: false
+  skip-ssl-validation: true

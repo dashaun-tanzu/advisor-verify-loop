@@ -1,0 +1,182 @@
+{
+  "slug": "java",
+  "coordinates": [
+    "java.group:java"
+  ],
+  "rewrite": {
+    "11": {
+      "recipes": [
+        {
+          "name": "org.openrewrite.java.migrate.UpgradeToJava17"
+        },
+        {
+          "name": "org.openrewrite.text.FindAndReplace",
+          "params": {
+            "find": "java-1\\.[0-9]+\\.0-openjdk-amd64",
+            "regex": "true",
+            "replace": "java-1.17.0-openjdk-amd64",
+            "filePattern": ".gitlab-ci.yml"
+          }
+        },
+        {
+          "name": "org.openrewrite.java.migrate.UpdateManifestJavaVersion",
+          "params": {
+            "version": "25"
+          }
+        },
+        {
+          "name": "org.openrewrite.text.FindAndReplace",
+          "params": {
+            "find": "^([ \\t]*)buildpack:[ \\t]*java_buildpack[^\\n]*$",
+            "replace": "$1buildpacks:\n$1- java_buildpack",
+            "regex": "true",
+            "multiline": "true",
+            "filePattern": "**/manifest.yml"
+          }
+        },
+        {
+          "name": "org.openrewrite.text.FindAndReplace",
+          "params": {
+            "find": "^([ \\t]*)JBP_CONFIG_OPEN_JDK_JRE:[^\\n]*$(?!\\n[ \\t]*BP_JVM_VERSION:)",
+            "replace": "$1JBP_CONFIG_OPEN_JDK_JRE: '{ jre: { version: 25.+ } }'\n$1BP_JVM_VERSION: '25'",
+            "regex": "true",
+            "multiline": "true",
+            "filePattern": "**/manifest.yml"
+          }
+        },
+        {
+          "name": "org.openrewrite.text.FindAndReplace",
+          "params": {
+            "find": "\\A(?![\\s\\S]*\\n[ \\t]*env:)([\\s\\S]+?)\\n?\\z",
+            "replace": "$1\n  env:\n    JBP_CONFIG_OPEN_JDK_JRE: '{ jre: { version: 25.+ } }'\n    BP_JVM_VERSION: '25'\n",
+            "regex": "true",
+            "filePattern": "**/manifest.yml"
+          }
+        },
+        {
+          "name": "org.openrewrite.text.FindAndReplace",
+          "params": {
+            "find": "\\A(?![\\s\\S]*JBP_CONFIG_OPEN_JDK_JRE:)([\\s\\S]*?\\n([ \\t]*)env:[^\\n]*)",
+            "replace": "$1\n$2  JBP_CONFIG_OPEN_JDK_JRE: '{ jre: { version: 25.+ } }'\n$2  BP_JVM_VERSION: '25'",
+            "regex": "true",
+            "filePattern": "**/manifest.yml"
+          }
+        }
+      ],
+      "nextRewrite": {
+        "version": "17"
+      },
+      "requirements": {}
+    },
+    "17": {
+      "recipes": [
+        {
+          "name": "org.openrewrite.java.migrate.UpgradeToJava21"
+        },
+        {
+          "name": "org.openrewrite.java.migrate.UpdateManifestJavaVersion",
+          "params": {
+            "version": "25"
+          }
+        },
+        {
+          "name": "org.openrewrite.text.FindAndReplace",
+          "params": {
+            "find": "^([ \\t]*)buildpack:[ \\t]*java_buildpack[^\\n]*$",
+            "replace": "$1buildpacks:\n$1- java_buildpack",
+            "regex": "true",
+            "multiline": "true",
+            "filePattern": "**/manifest.yml"
+          }
+        },
+        {
+          "name": "org.openrewrite.text.FindAndReplace",
+          "params": {
+            "find": "^([ \\t]*)JBP_CONFIG_OPEN_JDK_JRE:[^\\n]*$(?!\\n[ \\t]*BP_JVM_VERSION:)",
+            "replace": "$1JBP_CONFIG_OPEN_JDK_JRE: '{ jre: { version: 25.+ } }'\n$1BP_JVM_VERSION: '25'",
+            "regex": "true",
+            "multiline": "true",
+            "filePattern": "**/manifest.yml"
+          }
+        },
+        {
+          "name": "org.openrewrite.text.FindAndReplace",
+          "params": {
+            "find": "\\A(?![\\s\\S]*\\n[ \\t]*env:)([\\s\\S]+?)\\n?\\z",
+            "replace": "$1\n  env:\n    JBP_CONFIG_OPEN_JDK_JRE: '{ jre: { version: 25.+ } }'\n    BP_JVM_VERSION: '25'\n",
+            "regex": "true",
+            "filePattern": "**/manifest.yml"
+          }
+        },
+        {
+          "name": "org.openrewrite.text.FindAndReplace",
+          "params": {
+            "find": "\\A(?![\\s\\S]*JBP_CONFIG_OPEN_JDK_JRE:)([\\s\\S]*?\\n([ \\t]*)env:[^\\n]*)",
+            "replace": "$1\n$2  JBP_CONFIG_OPEN_JDK_JRE: '{ jre: { version: 25.+ } }'\n$2  BP_JVM_VERSION: '25'",
+            "regex": "true",
+            "filePattern": "**/manifest.yml"
+          }
+        }
+      ],
+      "nextRewrite": {
+        "version": "21"
+      },
+      "requirements": {}
+    },
+    "21": {
+      "recipes": [
+        {
+          "name": "com.vmware.tanzu.java.migrate.UpgradeToJava25"
+        },
+        {
+          "name": "org.openrewrite.java.migrate.UpdateManifestJavaVersion",
+          "params": {
+            "version": "25"
+          }
+        },
+        {
+          "name": "org.openrewrite.text.FindAndReplace",
+          "params": {
+            "find": "^([ \\t]*)buildpack:[ \\t]*java_buildpack[^\\n]*$",
+            "replace": "$1buildpacks:\n$1- java_buildpack",
+            "regex": "true",
+            "multiline": "true",
+            "filePattern": "**/manifest.yml"
+          }
+        },
+        {
+          "name": "org.openrewrite.text.FindAndReplace",
+          "params": {
+            "find": "^([ \\t]*)JBP_CONFIG_OPEN_JDK_JRE:[^\\n]*$(?!\\n[ \\t]*BP_JVM_VERSION:)",
+            "replace": "$1JBP_CONFIG_OPEN_JDK_JRE: '{ jre: { version: 25.+ } }'\n$1BP_JVM_VERSION: '25'",
+            "regex": "true",
+            "multiline": "true",
+            "filePattern": "**/manifest.yml"
+          }
+        },
+        {
+          "name": "org.openrewrite.text.FindAndReplace",
+          "params": {
+            "find": "\\A(?![\\s\\S]*\\n[ \\t]*env:)([\\s\\S]+?)\\n?\\z",
+            "replace": "$1\n  env:\n    JBP_CONFIG_OPEN_JDK_JRE: '{ jre: { version: 25.+ } }'\n    BP_JVM_VERSION: '25'\n",
+            "regex": "true",
+            "filePattern": "**/manifest.yml"
+          }
+        },
+        {
+          "name": "org.openrewrite.text.FindAndReplace",
+          "params": {
+            "find": "\\A(?![\\s\\S]*JBP_CONFIG_OPEN_JDK_JRE:)([\\s\\S]*?\\n([ \\t]*)env:[^\\n]*)",
+            "replace": "$1\n$2  JBP_CONFIG_OPEN_JDK_JRE: '{ jre: { version: 25.+ } }'\n$2  BP_JVM_VERSION: '25'",
+            "regex": "true",
+            "filePattern": "**/manifest.yml"
+          }
+        }
+      ],
+      "nextRewrite": {
+        "version": "25"
+      },
+      "requirements": {}
+    }
+  }
+}

@@ -1,0 +1,15 @@
+target/
+.workspace/
+.idea/
+*.iml
+
+# Local-only notes and run output (never published)
+AGENTS.local.md
+CLAUDE.local.md
+.advisor/
+console.log
+*.log
+.DS_Store
+.vscode/
+config/
+.impeccable/

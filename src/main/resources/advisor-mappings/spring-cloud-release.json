@@ -1,0 +1,68 @@
+{
+  "slug": "spring-cloud-release",
+  "coordinates": [
+    "org.springframework.cloud:spring-cloud-dependencies",
+    "org.springframework.cloud:spring-cloud-starter-parent"
+  ],
+  "repositoryUrl": "https://github.com/spring-cloud/spring-cloud-release",
+  "rewrite": {
+    "2025.1.x": {
+      "recipes": [],
+      "nextRewrite": {
+        "version": "2026.0.x"
+      },
+      "requirements": {
+        "supportedJavaVersions": {
+          "major": 25,
+          "minor": 17
+        },
+        "supportedGenerations": {
+          "spring-boot": "4.0.x",
+          "spring-cloud-bus": "5.0.x",
+          "spring-cloud-circuitbreaker": "5.0.x",
+          "spring-cloud-commons": "5.0.x",
+          "spring-cloud-config": "5.0.x",
+          "spring-cloud-consul": "5.0.x",
+          "spring-cloud-contract": "5.0.x",
+          "spring-cloud-function": "5.0.x",
+          "spring-cloud-gateway": "5.0.x",
+          "spring-cloud-kubernetes": "5.0.x",
+          "spring-cloud-netflix": "5.0.x",
+          "spring-cloud-openfeign": "5.0.x",
+          "spring-cloud-stream": "5.0.x",
+          "spring-cloud-task": "5.0.x",
+          "spring-cloud-vault": "5.0.x",
+          "spring-cloud-zookeeper": "5.0.x"
+        }
+      }
+    },
+    "2026.0.x": {
+      "recipes": [],
+      "nextRewrite": null,
+      "requirements": {
+        "supportedJavaVersions": {
+          "major": 25,
+          "minor": 17
+        },
+        "supportedGenerations": {
+          "spring-boot": "4.2.x",
+          "spring-cloud-bus": "5.1.x",
+          "spring-cloud-circuitbreaker": "5.1.x",
+          "spring-cloud-commons": "5.1.x",
+          "spring-cloud-config": "5.1.x",
+          "spring-cloud-consul": "5.1.x",
+          "spring-cloud-contract": "5.1.x",
+          "spring-cloud-function": "5.1.x",
+          "spring-cloud-gateway": "5.1.x",
+          "spring-cloud-kubernetes": "5.1.x",
+          "spring-cloud-netflix": "5.1.x",
+          "spring-cloud-openfeign": "5.1.x",
+          "spring-cloud-stream": "5.1.x",
+          "spring-cloud-task": "5.1.x",
+          "spring-cloud-vault": "5.1.x",
+          "spring-cloud-zookeeper": "5.1.x"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd" xmlns="http://maven.apache.org/POM/4.0.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-parent</artifactId>
+    <version>4.2.0</version>
+    <relativePath></relativePath>
+  </parent>
+  <groupId>dev.dashaun.advisor</groupId>
+  <artifactId>advisor-verify-loop</artifactId>
+  <version>0.0.1-SNAPSHOT</version>
+  <name>advisor-verify-loop</name>
+  <description>Automated Spring Boot upgrades with Spring Application Advisor: opens upgrade and patch
+      pull requests, verifies each with a Maven build, a Trivy CVE comparison, a Cloud Foundry deploy and a
+      smoke test, reports on the pull request, and optionally merges and promotes to production</description>
+  <url>https://dashaun-tanzu.github.io/advisor-verify-loop/</url>
+  <inceptionYear>2026</inceptionYear>
+  <licenses>
+    <license>
+      <name>Apache License, Version 2.0</name>
+      <url>https://www.apache.org/licenses/LICENSE-2.0</url>
+      <distribution>repo</distribution>
+    </license>
+  </licenses>
+  <developers>
+    <developer>
+      <id>dashaun</id>
+      <name>DaShaun Carter</name>
+      <url>https://dashaun.com</url>
+    </developer>
+  </developers>
+  <scm>
+    <url>https://github.com/dashaun-tanzu/advisor-verify-loop</url>
+    <connection>scm:git:https://github.com/dashaun-tanzu/advisor-verify-loop.git</connection>
+    <developerConnection>scm:git:https://github.com/dashaun-tanzu/advisor-verify-loop.git</developerConnection>
+  </scm>
+  <issueManagement>
+    <system>GitHub Issues</system>
+    <url>https://github.com/dashaun-tanzu/advisor-verify-loop/issues</url>
+  </issueManagement>
+  <ciManagement>
+    <system>GitHub Actions</system>
+    <url>https://github.com/dashaun-tanzu/advisor-verify-loop/actions</url>
+  </ciManagement>
+  <properties>
+    <java.version>25</java.version>
+    <jackson-2-bom.version>2.22.4</jackson-2-bom.version>
+    <jackson-bom.version>3.2.4</jackson-bom.version>
+    <mockito.version>5.25.0</mockito.version>
+  </properties>
+  <dependencies>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-opentelemetry</artifactId>
+    </dependency>
+    <!-- RestClient without a servlet container: this application is a CLI pass, not a server.
+         It is used only to poll the deployed app's actuator health endpoint. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-restclient</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>tools.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-configuration-processor</artifactId>
+      <optional>true</optional>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+  <build>
+    <finalName>advisor-verify-loop</finalName>
+    <plugins>
+      <plugin>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-maven-plugin</artifactId>
+        <configuration>
+          <excludes>
+            <exclude>
+              <groupId>org.springframework.boot</groupId>
+              <artifactId>spring-boot-configuration-processor</artifactId>
+            </exclude>
+          </excludes>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

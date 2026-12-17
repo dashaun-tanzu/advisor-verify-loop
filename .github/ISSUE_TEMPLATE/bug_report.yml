@@ -1,0 +1,28 @@
+name: Bug report
+description: Something in the loop did not behave as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command and configuration
+      description: The command line and any non-default settings. Remove tokens, hostnames, and private repository names.
+      render: shell
+  - type: textarea
+    id: log
+    attributes:
+      label: Relevant log lines
+      description: From .workspace/advisor-verify.log. Remove anything private.
+      render: text
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: advisor-verify-loop commit, Java, advisor CLI, cf CLI, trivy
